@@ -136,13 +136,13 @@ func CallHandlerHandleScheduled(
 }
 
 func CallHandlerHandlePanic(
-	obj runtime.Object, msg string,
+	obj runtime.Object, value any,
 ) mock.SetupFunc {
 	return func(mocks *mock.Mocks) any {
 		return mock.Get(mocks, NewMockHandler[*corev1.Pod]).EXPECT().
 			Handle(gomock.Any(), obj).
 			Do(func(context.Context, runtime.Object) {
-				panic(msg)
+				panic(value)
 			})
 	}
 }
@@ -638,6 +638,22 @@ var processTestCases = map[string]processParams{
 			CallQueueName("test-queue"),
 			CallRecorderDoneEventAny("test-queue", false),
 			CallQueueDone("default/panic-pod"),
+			CallQueueGet("", true)),
+		withRecorder: true,
+		withQueue:    true,
+	},
+
+	"handler-panic-recovery-error": {
+		setup: mock.Chain(
+			CallQueueGet("default/error-panic-pod", false),
+			CallIndexerGetByKey("default/error-panic-pod",
+				pod("error-panic-pod"), true, nil),
+			CallHandlerHandlePanic(pod("error-panic-pod"),
+				assert.AnError),
+			CallProcessorHandlerNotify("default/error-panic-pod"),
+			CallQueueName("test-queue"),
+			CallRecorderDoneEventAny("test-queue", false),
+			CallQueueDone("default/error-panic-pod"),
 			CallQueueGet("", true)),
 		withRecorder: true,
 		withQueue:    true,

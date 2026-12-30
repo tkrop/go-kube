@@ -253,7 +253,11 @@ func (p *Processor[T]) handle(
 func (p *Processor[T]) recover(ctx context.Context, key string, err *error) {
 	// revive:disable-next-line:defer // helper function called with defer.
 	if rec := recover(); rec != nil {
-		*err = ErrPanic.New(": %w", rec)
+		if perr, ok := rec.(error); ok {
+			*err = ErrPanic.New("[key=%s]: %w", key, perr)
+		} else {
+			*err = ErrPanic.New("[key=%s]: %v", key, rec)
+		}
 		p.handler.Notify(ctx, key, *err)
 	}
 }

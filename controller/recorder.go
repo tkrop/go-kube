@@ -171,7 +171,7 @@ var clientMetrics sync.Once
 func RegisterClientMetrics(
 	config RecorderConfig, reg prometheus.Registerer,
 ) error {
-	err := ErrController.New("client metrics already registered")
+	var err error = ErrController.New("client metrics already registered")
 	clientMetrics.Do(func() {
 		registerClientMetrics(config, reg)
 		err = nil

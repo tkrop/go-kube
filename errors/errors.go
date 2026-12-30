@@ -108,12 +108,27 @@ type Error struct {
 
 // New creates a new wrapped error type with the given error message.
 func New(msg string) *Error {
+	//nolint:err113 // ignore error check.
 	return &Error{err: errors.New(msg)}
 }
 
-// Wrap creates a wrapped error type with the given base error.
-func Wrap(err error) *Error {
+// From creates a fluent error wrapper. A nil err returns a nil *Error, which
+// becomes a non-nil interface when converted to error.
+func From(err error) *Error {
+	if err == nil {
+		return nil
+	}
+
 	return &Error{err: err}
+}
+
+// Wrap wraps err, returning a nil error interface when err is nil.
+func Wrap(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	return From(err)
 }
 
 // Unwrap unwraps the underlying error.
@@ -121,13 +136,13 @@ func (e *Error) Unwrap() error {
 	return e.err
 }
 
-// Is compares the underlying error with a target error.
-func (e *Error) Is(target error) bool {
+// Matches compares the underlying error with a target error.
+func (e *Error) Matches(target error) bool {
 	return errors.Is(e.err, target)
 }
 
-// As casts the underlying error to a target type.
-func (e *Error) As(target any) bool {
+// Cast casts the underlying error to a target type.
+func (e *Error) Cast(target any) bool {
 	return errors.As(e.err, target)
 }
 
@@ -144,17 +159,15 @@ func (e *Error) String() string {
 // New creates a new specific error instance of the underlying error. The error
 // message is created by formatting the given message and arguments appending
 // it separated by a hyphen to the underlying error.
-func (e *Error) New(msg string, args ...any) error {
-	args = append([]any{e}, args...)
-
+func (e *Error) New(msg string, args ...any) *Error {
 	//nolint:err113 // ignore error check.
-	return fmt.Errorf("%w - "+msg, args...)
+	return &Error{err: fmt.Errorf("%w %w", e, fmt.Errorf(msg, args...))}
 }
 
 // Wrap is a convenience method that wraps a given error instance using the
 // underlying error. If no error is provided as final argument, it returns nil.
 func (e *Error) Wrap(msg string, args ...any) error {
-	if args[len(args)-1] == nil {
+	if len(args) == 0 || args[len(args)-1] == nil {
 		return nil
 	}
 
