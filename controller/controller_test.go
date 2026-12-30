@@ -738,7 +738,8 @@ func TestControllerRun(t *testing.T) {
 				cancel()
 				// Drain any error from context cancellation
 				select {
-				case <-sigerr:
+				case err := <-sigerr:
+					assert.NoError(t, err)
 				case <-time.After(timeout):
 				}
 			} else {
